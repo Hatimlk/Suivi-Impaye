@@ -256,7 +256,13 @@ router.get('/alerts', async (req, res) => {
           a.id AS action_id, a.contenu AS action_contenu, a.type_action AS action_type,
           a.date_rappel, (CURRENT_DATE - a.date_rappel)::int AS jours_retard
         ${base}
-        JOIN erp_actions a ON a.erp_voucher_id = v.erp_voucher_id
+        JOIN LATERAL (
+          SELECT action.id, action.contenu, action.type_action, action.date_rappel
+          FROM erp_actions action
+          WHERE action.erp_voucher_id = v.erp_voucher_id
+          ORDER BY action.date_action DESC, action.date_creation DESC, action.id DESC
+          LIMIT 1
+        ) a ON true
         ${where} AND a.date_rappel < CURRENT_DATE
           AND COALESCE(s.statut, 'Attente retour du client') <> 'Contentieux'
         ORDER BY a.date_rappel, v.nom_tire`, params),

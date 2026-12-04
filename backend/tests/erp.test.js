@@ -233,6 +233,10 @@ describe('GET /api/erp/alerts', () => {
     expect(res.status).toBe(200);
     expect(res.body.rappels[0]).toMatchObject({ id: 'erp-42', action_id: 'a1', date_rappel: '2026-10-06', jours_retard: 1 });
     const call = db.query.mock.calls.find(([sql]) => sql.includes('a.date_rappel < CURRENT_DATE'));
+    expect(call[0]).toContain('JOIN LATERAL');
+    expect(call[0]).toContain('WHERE action.erp_voucher_id = v.erp_voucher_id');
+    expect(call[0]).toContain('ORDER BY action.date_action DESC, action.date_creation DESC, action.id DESC');
+    expect(call[0]).toContain('LIMIT 1');
     expect(call[0]).toContain('REGEXP_REPLACE');
     expect(call[1]).toContain(USERS.commercialA.id);
   });
