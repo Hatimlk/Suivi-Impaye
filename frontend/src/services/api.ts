@@ -1,3 +1,5 @@
+import type { Alerts } from '../types';
+
 const API_BASE = (import.meta as any).env?.VITE_API_URL || '/api';
 
 type RefreshResponse = { accessToken: string; refreshToken?: string };
@@ -128,7 +130,7 @@ export const api = {
 
   // Stats & Alerts
   getStats: () => request<any>('/erp/stats'),
-  getAlerts: () => request<any>('/erp/alerts'),
+  getAlerts: (historique = false) => request<Alerts>(historique ? '/erp/alerts?historique=true' : '/erp/alerts'),
   getNotifications: () => request<{ notifications: any[]; unreadCount: number }>('/erp/notifications'),
   markNotificationRead: (id: string) =>
     request<any>(`/erp/notifications/${id}/read`, { method: 'PATCH' }),

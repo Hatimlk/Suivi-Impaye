@@ -232,6 +232,7 @@ describe('GET /api/erp/alerts', () => {
     expect(res.status).toBe(200);
     expect(res.body.rappels[0]).toMatchObject({ id: 'erp-42', action_id: 'a1', date_rappel: '2026-10-06' });
     expect(res.body).not.toHaveProperty('dormants');
+    expect(res.body).not.toHaveProperty('rappelsPasses');
     const call = db.query.mock.calls.find(([sql]) => sql.includes('JOIN LATERAL'));
     expect(call[0]).toContain("AND a.date_rappel = (NOW() AT TIME ZONE 'Africa/Casablanca')::date");
     expect(call[0]).toContain('WHERE action.erp_voucher_id = v.erp_voucher_id');
@@ -239,6 +240,45 @@ describe('GET /api/erp/alerts', () => {
     expect(call[0]).toContain('LIMIT 1');
     expect(call[0]).toContain('REGEXP_REPLACE');
     expect(call[1]).toContain(USERS.commercialA.id);
+  });
+
+  it('returns past reminders separately from the reminders used by the alert counter', async () => {
+    db.query.mockImplementation(fakeQueryImpl([{
+      match: (sql) => sql.includes("a.date_rappel < (NOW() AT TIME ZONE 'Africa/Casablanca')::date"),
+      respond: () => [snapshotRow({ action_id: 'past', date_rappel: '2026-10-05' })],
+    }]));
+
+    const res = await request(buildApp()).get('/api/erp/alerts?historique=true').set('Authorization', authHeader(USERS.commercialA));
+
+    expect(res.status).toBe(200);
+    expect(res.body.rappels).toEqual([]);
+    expect(res.body.rappelsPasses).toEqual([expect.objectContaining({ action_id: 'past', date_rappel: '2026-10-05' })]);
+    const [sql, params] = db.query.mock.calls.find(([sql]) => sql.includes('JOIN erp_actions a ON'));
+    expect(sql).toContain('REGEXP_REPLACE');
+    expect(params).toContain(USERS.commercialA.id);
+  });
+});
+
+describe('GET /api/erp/notifications', () => {
+  it('keeps past reminder notifications visible while excluding them from the unread count', async () => {
+    db.query.mockImplementation(fakeQueryImpl([{
+      match: (sql) => sql.includes('FROM notifications'),
+      respond: () => [
+        { id: 'today', titre: 'Nouvelle relance', lu: false, a_compter: true },
+        { id: 'past', titre: 'Nouvelle relance', lu: false, a_compter: false },
+        { id: 'other', titre: 'Nouvelle action', lu: false, a_compter: true },
+      ],
+    }]));
+
+    const res = await request(buildApp()).get('/api/erp/notifications').set('Authorization', authHeader(USERS.commercialA));
+
+    expect(res.status).toBe(200);
+    expect(res.body.notifications.map(({ id }) => id)).toEqual(['today', 'past', 'other']);
+    expect(res.body.unreadCount).toBe(2);
+    const [sql, params] = db.query.mock.calls.find(([sql]) => sql.includes('FROM notifications'));
+    expect(sql).toContain("NOT lu AND (titre <> 'Nouvelle relance'");
+    expect(sql).toContain("(date_creation AT TIME ZONE 'Africa/Casablanca')::date >= (NOW() AT TIME ZONE 'Africa/Casablanca')::date");
+    expect(params).toEqual([USERS.commercialA.id]);
   });
 });
 

@@ -27,6 +27,7 @@ type AppNotification = {
   titre: string;
   message: string;
   lu: boolean;
+  a_compter: boolean;
   date_creation: string;
 };
 
@@ -38,14 +39,13 @@ export function AppLayout() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const unreadCount = notifications.filter((notification) => notification.a_compter).length;
   const alertCount = rappels.length + contentieux.length;
 
   const loadNotifications = async () => {
     try {
       const data = await api.getNotifications();
       setNotifications(data.notifications || []);
-      setUnreadCount(data.unreadCount || 0);
     } catch {
       // Ne pas perturber la navigation si le service de notifications est indisponible.
     }
@@ -59,9 +59,9 @@ export function AppLayout() {
 
   const openNotification = async (notification: AppNotification) => {
     if (!notification.lu) {
-      await api.markNotificationRead(notification.id).catch(() => undefined);
-      setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, lu: true } : item));
-      setUnreadCount((count) => Math.max(0, count - 1));
+      await api.markNotificationRead(notification.id).then(() => {
+        setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, lu: true, a_compter: false } : item));
+      }).catch(() => undefined);
     }
     setNotificationsOpen(false);
     navigate(`/dossiers/${notification.dossier_id}`);
@@ -69,8 +69,7 @@ export function AppLayout() {
 
   const markAllRead = async () => {
     await api.markAllNotificationsRead();
-    setNotifications((items) => items.map((item) => ({ ...item, lu: true })));
-    setUnreadCount(0);
+    setNotifications((items) => items.map((item) => ({ ...item, lu: true, a_compter: false })));
   };
 
   const handleLogout = async () => {
@@ -232,10 +231,10 @@ export function AppLayout() {
                           key={notification.id}
                           type="button"
                           onClick={() => openNotification(notification)}
-                          className={cn('block w-full border-b border-gray-100 px-4 py-3 text-left transition hover:bg-gray-50', !notification.lu && 'bg-brand-50/60')}
+                          className={cn('block w-full border-b border-gray-100 px-4 py-3 text-left transition hover:bg-gray-50', notification.a_compter && 'bg-brand-50/60')}
                         >
                           <div className="flex gap-3">
-                            <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', notification.lu ? 'bg-gray-200' : 'bg-brand-600')} />
+                            <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', notification.a_compter ? 'bg-brand-600' : 'bg-gray-200')} />
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-gray-900">{notification.titre}</p>
                               <p className="mt-0.5 line-clamp-2 text-xs text-gray-600">{notification.message}</p>
