@@ -9,7 +9,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import {
-  FolderOpen, TrendingUp, AlertTriangle, Clock, Download, Plus,
+  FolderOpen, TrendingUp, AlertTriangle, Download, Plus,
   FileText, CheckCircle2, Copy, Check, ArrowRight,
   CreditCard, Calendar as CalendarIcon, ShieldCheck, ChevronRight, User,
   ChevronLeft, X, BellRing, Info, Filter, Layers
@@ -614,7 +614,7 @@ export default function DashboardPage() {
         <div className="space-y-5">
 
           {/* Top Metric Cards Row */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Card className="flex items-center gap-3.5 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
               <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0">
                 <Layers className="w-6 h-6" />
@@ -645,17 +645,6 @@ export default function DashboardPage() {
                 <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Lettres de Change</p>
                 <p className="text-lg font-extrabold text-gray-900 leading-tight">{lcnData.count} Dossiers</p>
                 <p className="text-xs font-mono font-semibold text-violet-600 truncate">{formatMontant(lcnData.total_montant)}</p>
-              </div>
-            </Card>
-
-            <Card className="flex items-center gap-3.5 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-                <Clock className="w-6 h-6" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Dormants (7j+)</p>
-                <p className="text-lg font-extrabold text-gray-900 leading-tight">{stats.dossiersDormants} Dossier</p>
-                <p className="text-xs font-semibold text-emerald-600 truncate">Suivi actif à jour</p>
               </div>
             </Card>
 

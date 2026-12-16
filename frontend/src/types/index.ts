@@ -82,12 +82,10 @@ export interface DashboardStats {
   evolutionHebdo?: EvolutionPoint[];
   evolutionMensuelleDetail?: EvolutionPoint[];
   evolutionAnnuelle?: EvolutionPoint[];
-  dossiersDormants: number;
 }
 
 export interface Alerts {
-  rappels: (Dossier & { action_id: string; action_contenu: string; action_type: string; date_rappel: string; jours_retard: number })[];
-  dormants: (Dossier & { jours_sans_action: number })[];
+  rappels: (Dossier & { action_id: string; action_contenu: string; action_type: string; date_rappel: string })[];
   contentieux: Dossier[];
 }
 

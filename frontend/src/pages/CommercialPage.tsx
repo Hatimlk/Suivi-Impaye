@@ -9,7 +9,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import {
-  Eye, Clock, TrendingUp, AlertTriangle, FileText, RefreshCw, Search, Filter, X, ArrowUpDown,
+  Eye, TrendingUp, AlertTriangle, FileText, RefreshCw, Search, Filter, X, ArrowUpDown,
 } from 'lucide-react';
 import {
   Card, KpiCard, Table, Thead, Tbody, Tr, Th, Td, StatusBadge, Pagination,
@@ -124,7 +124,6 @@ export default function CommercialPage() {
     setPage(1);
   };
 
-  const dormantsCount = stats?.dossiersDormants || 0;
   const contentieuxCount = stats?.parStatut?.find((s) => s.statut === 'Contentieux')?.count || 0;
   const enCoursCount = stats?.total?.count || 0;
   const montantTotal = stats?.total?.montant || 0;
@@ -135,7 +134,7 @@ export default function CommercialPage() {
     <div className="space-y-6">
       <PageHeader title={`Bonjour, ${user?.nom}`} subtitle="Voici le résumé de vos dossiers impayés" />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard
           label="Mes dossiers"
           value={statsLoading ? '-' : String(enCoursCount)}
@@ -147,12 +146,6 @@ export default function CommercialPage() {
           value={statsLoading ? '-' : formatMontant(montantTotal)}
           icon={<TrendingUp className="w-5 h-5" />}
           tone="success"
-        />
-        <KpiCard
-          label="Dormants (7j+)"
-          value={statsLoading ? '-' : String(dormantsCount)}
-          icon={<Clock className="w-5 h-5" />}
-          tone="warning"
         />
         <KpiCard
           label="Contentieux"

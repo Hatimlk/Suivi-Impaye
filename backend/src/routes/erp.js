@@ -249,12 +249,12 @@ router.get('/alerts', async (req, res) => {
     const base = `FROM erp_impayes_snapshot v
       LEFT JOIN erp_dossier_suivi s ON s.erp_voucher_id = v.erp_voucher_id
       LEFT JOIN users u ON u.id = s.commercial_id`;
-    const [rappels, dormants, contentieux] = await Promise.all([
+    const [rappels, contentieux] = await Promise.all([
       query(`SELECT v.*, s.statut AS suivi_statut, s.observations AS suivi_observations,
           s.commercial_id, s.date_derniere_action, s.date_creation AS suivi_date_creation,
           s.date_derniere_modification, u.nom AS suivi_commercial_nom,
           a.id AS action_id, a.contenu AS action_contenu, a.type_action AS action_type,
-          a.date_rappel, (CURRENT_DATE - a.date_rappel)::int AS jours_retard
+          a.date_rappel::text AS date_rappel
         ${base}
         JOIN LATERAL (
           SELECT action.id, action.contenu, action.type_action, action.date_rappel
@@ -263,17 +263,9 @@ router.get('/alerts', async (req, res) => {
           ORDER BY action.date_action DESC, action.date_creation DESC, action.id DESC
           LIMIT 1
         ) a ON true
-        ${where} AND a.date_rappel < CURRENT_DATE
+        ${where} AND a.date_rappel = (NOW() AT TIME ZONE 'Africa/Casablanca')::date
           AND COALESCE(s.statut, 'Attente retour du client') <> 'Contentieux'
         ORDER BY a.date_rappel, v.nom_tire`, params),
-      query(`SELECT v.*, s.statut AS suivi_statut, s.observations AS suivi_observations,
-          s.commercial_id, s.date_derniere_action, s.date_creation AS suivi_date_creation,
-          s.date_derniere_modification, u.nom AS suivi_commercial_nom,
-          FLOOR(EXTRACT(EPOCH FROM (NOW() - COALESCE(s.date_derniere_action, v.synced_at))) / 86400)::int AS jours_sans_action
-        ${base} ${where}
-          AND COALESCE(s.date_derniere_action, v.synced_at) < NOW() - INTERVAL '7 days'
-          AND COALESCE(s.statut, 'Attente retour du client') <> 'Contentieux'
-        ORDER BY COALESCE(s.date_derniere_action, v.synced_at)`, params),
       query(`SELECT v.*, s.statut AS suivi_statut, s.observations AS suivi_observations,
           s.commercial_id, s.date_derniere_action, s.date_creation AS suivi_date_creation,
           s.date_derniere_modification, u.nom AS suivi_commercial_nom
@@ -288,9 +280,7 @@ router.get('/alerts', async (req, res) => {
         action_contenu: row.action_contenu,
         action_type: row.action_type,
         date_rappel: row.date_rappel,
-        jours_retard: Number(row.jours_retard || 0),
       })),
-      dormants: dormants.rows.map((row) => ({ ...mapDossier(row), jours_sans_action: Number(row.jours_sans_action || 0) })),
       contentieux: contentieux.rows.map(mapDossier),
     });
   } catch (error) {
@@ -343,7 +333,7 @@ router.get('/stats', async (req, res) => {
       LEFT JOIN users u ON u.id = s.commercial_id
       WHERE v.actif = true ${filterClause}`;
     const commercialName = `COALESCE(NULLIF(BTRIM(u.nom), ''), NULLIF(BTRIM(v.erp_commercial_nom), ''), 'Non affecté')`;
-    const [total, statuses, banks, commercials, types, monthly, weeklyRaw, monthlyRaw, annualRaw, dormant, sync] = await Promise.all([
+    const [total, statuses, banks, commercials, types, monthly, weeklyRaw, monthlyRaw, annualRaw, sync] = await Promise.all([
       query(`SELECT COUNT(*)::int AS count, COALESCE(SUM(v.montant), 0)::float8 AS montant, MAX(v.date_saisie) AS date_reference ${base}`, params),
       query(`SELECT COALESCE(NULLIF(BTRIM(s.statut), ''), 'Attente retour du client') AS statut,
                     COUNT(*)::int AS count, COALESCE(SUM(v.montant), 0)::float8 AS total_montant
@@ -378,8 +368,6 @@ router.get('/stats', async (req, res) => {
                     COUNT(*)::int AS count, COALESCE(SUM(v.montant), 0)::float8 AS total_montant
              ${base}
              GROUP BY 1, 2, 3 ORDER BY 1`, params),
-      query(`SELECT COUNT(*)::int AS count ${base}
-             AND COALESCE(s.date_derniere_action, s.date_creation, v.synced_at) < NOW() - INTERVAL '7 days'`, params),
       query(`SELECT MAX(completed_at) AS last_sync FROM erp_sync_runs WHERE status = 'success'`),
     ]);
     res.json({
@@ -392,7 +380,6 @@ router.get('/stats', async (req, res) => {
       evolutionHebdo: pivotEvolution(weeklyRaw.rows).slice(-16),
       evolutionMensuelleDetail: pivotEvolution(monthlyRaw.rows).slice(-12),
       evolutionAnnuelle: pivotEvolution(annualRaw.rows),
-      dossiersDormants: dormant.rows[0]?.count || 0,
       lastSync: sync.rows[0]?.last_sync || null,
     });
   } catch (error) {

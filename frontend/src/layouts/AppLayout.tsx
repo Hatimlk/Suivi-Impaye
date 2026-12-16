@@ -33,13 +33,13 @@ type AppNotification = {
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { rappels, dormants, contentieux } = useAlerts();
+  const { rappels, contentieux } = useAlerts();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const alertCount = rappels.length + dormants.length + contentieux.length;
+  const alertCount = rappels.length + contentieux.length;
 
   const loadNotifications = async () => {
     try {

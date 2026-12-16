@@ -200,12 +200,12 @@ describe('GET /api/erp/stats', () => {
       { match: (sql) => sql.includes("AS periode") && sql.includes("'YYYY'"), respond: () => [
         { periode: '2026', label: '2026', commercial_nom: 'OMAR', count: 1, total_montant: 200 },
       ] },
-      { match: (sql) => sql.includes("INTERVAL '7 days'"), respond: () => [{ count: 1 }] },
       { match: (sql) => sql.includes('FROM erp_sync_runs'), respond: () => [{ last_sync: '2026-10-06T12:00:00Z' }] },
     ]));
 
     const res = await request(buildApp()).get('/api/erp/stats').set('Authorization', authHeader(USERS.admin));
     expect(res.status).toBe(200);
+    expect(res.body).not.toHaveProperty('dossiersDormants');
     expect(res.body.parCommercial).toHaveLength(2);
     expect(res.body.evolutionHebdo[0]).toMatchObject({ total_montant: 300, RACHID: 100, OMAR: 200 });
     expect(res.body.evolutionMensuelleDetail[0]).toMatchObject({ periode: '2026-10', RACHID: 100 });
@@ -214,16 +214,15 @@ describe('GET /api/erp/stats', () => {
 });
 
 describe('GET /api/erp/alerts', () => {
-  it('returns overdue action deadlines and scopes them to the connected commercial', async () => {
+  it('returns reminders due today in Casablanca and scopes them to the connected commercial', async () => {
     db.query.mockImplementation(fakeQueryImpl([
       {
-        match: (sql) => sql.includes('a.date_rappel < CURRENT_DATE'),
+        match: (sql) => sql.includes('JOIN LATERAL'),
         respond: () => [snapshotRow({
           action_id: 'a1',
           action_contenu: 'Rappeler le client',
           action_type: 'relance',
           date_rappel: '2026-10-06',
-          jours_retard: 1,
         })],
       },
     ]));
@@ -231,9 +230,10 @@ describe('GET /api/erp/alerts', () => {
     const res = await request(buildApp()).get('/api/erp/alerts').set('Authorization', authHeader(USERS.commercialA));
 
     expect(res.status).toBe(200);
-    expect(res.body.rappels[0]).toMatchObject({ id: 'erp-42', action_id: 'a1', date_rappel: '2026-10-06', jours_retard: 1 });
-    const call = db.query.mock.calls.find(([sql]) => sql.includes('a.date_rappel < CURRENT_DATE'));
-    expect(call[0]).toContain('JOIN LATERAL');
+    expect(res.body.rappels[0]).toMatchObject({ id: 'erp-42', action_id: 'a1', date_rappel: '2026-10-06' });
+    expect(res.body).not.toHaveProperty('dormants');
+    const call = db.query.mock.calls.find(([sql]) => sql.includes('JOIN LATERAL'));
+    expect(call[0]).toContain("AND a.date_rappel = (NOW() AT TIME ZONE 'Africa/Casablanca')::date");
     expect(call[0]).toContain('WHERE action.erp_voucher_id = v.erp_voucher_id');
     expect(call[0]).toContain('ORDER BY action.date_action DESC, action.date_creation DESC, action.id DESC');
     expect(call[0]).toContain('LIMIT 1');
