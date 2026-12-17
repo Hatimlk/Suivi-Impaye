@@ -10,7 +10,7 @@ import {
 } from '../components/ui';
 import {
   Search, Plus, Filter, Download, Eye, Pencil, X, ArrowUpDown, FolderOpen, Upload,
-  Database,
+  Database, ChevronRight, Landmark, CalendarDays, UserRound,
 } from 'lucide-react';
 
 const EMPTY_FORM = {
@@ -234,8 +234,8 @@ export default function DossiersPage() {
       />
 
       <Card padding="sm" className="border-gray-200/80 shadow-sm">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="flex-1">
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
             <Input
               name="search"
               value={searchInput}
@@ -360,11 +360,31 @@ export default function DossiersPage() {
               {total > 0 ? `${(page - 1) * 15 + 1}–${Math.min(page * 15, total)} sur ${total}` : 'Aucun dossier'}
             </p>
           </div>
-          {hasFilters && (
-            <button onClick={clearFilters} className="text-xs font-medium text-brand-600 hover:text-brand-700">
-              Réinitialiser les filtres
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            <label className="md:hidden">
+              <span className="sr-only">Trier les dossiers</span>
+              <select
+                value={`${sortField}:${sortOrder}`}
+                onChange={(e) => {
+                  const [field, order] = e.target.value.split(':') as ['date_facture' | 'date_echeance', 'DESC' | 'ASC'];
+                  setSortField(field);
+                  setSortOrder(order);
+                  setPage(1);
+                }}
+                className="rounded-lg border border-gray-200 bg-white py-1.5 pl-2 pr-7 text-xs font-medium text-gray-700"
+              >
+                <option value="date_facture:DESC">Facture récente</option>
+                <option value="date_facture:ASC">Facture ancienne</option>
+                <option value="date_echeance:DESC">Échéance récente</option>
+                <option value="date_echeance:ASC">Échéance ancienne</option>
+              </select>
+            </label>
+            {hasFilters && (
+              <button onClick={clearFilters} className="text-xs font-medium text-brand-600 hover:text-brand-700">
+                Réinitialiser<span className="hidden sm:inline"> les filtres</span>
+              </button>
+            )}
+          </div>
         </div>
         {loading ? (
           <PageSpinner label="Chargement des dossiers..." />
@@ -372,29 +392,78 @@ export default function DossiersPage() {
           <EmptyState icon={<FolderOpen className="w-6 h-6" />} title="Aucun dossier trouvé" />
         ) : (
           <>
-          <div className="divide-y divide-gray-100 md:hidden">
+          <div className="space-y-2.5 bg-gray-50/60 p-2.5 md:hidden">
             {dossiers.map((d) => {
               const days = joursDepuis(d.date_echeance || d.date_saisie);
+              const severity = days >= 30 ? 'high' : days >= 7 ? 'medium' : 'low';
+              const montantTotal = d.total ?? d.montant;
               return (
                 <button
                   key={d.id}
                   type="button"
                   onClick={() => navigate(`/dossiers/${d.id}`)}
-                  className="block w-full px-4 py-4 text-left transition active:bg-brand-50"
+                  aria-label={`Ouvrir le dossier ${d.numero_valeur}`}
+                  className={cn(
+                    'block w-full overflow-hidden rounded-2xl border border-gray-200/80 border-l-4 bg-white p-3.5 text-left shadow-xs transition active:scale-[0.99] active:bg-brand-50/40',
+                    severity === 'high' ? 'border-l-red-500' : severity === 'medium' ? 'border-l-amber-400' : 'border-l-gray-300'
+                  )}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-gray-950">{d.nom_tire}</p>
-                      <p className="mt-1 truncate font-mono text-[11px] text-gray-500">{d.numero_valeur}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-bold leading-tight text-gray-950">{d.nom_tire}</p>
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500">
+                        <span
+                          className={cn(
+                            'rounded px-1.5 py-px font-semibold',
+                            d.type_valeur === 'LCN' ? 'bg-violet-100 text-violet-700' : 'bg-brand-50 text-brand-700'
+                          )}
+                        >
+                          {d.type_valeur}
+                        </span>
+                        <span className="truncate font-mono">{d.numero_valeur}</span>
+                      </div>
                     </div>
-                    <StatusBadge statut={d.statut} />
+                    <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                    <div><span className="block text-gray-400">Total</span><span className="font-mono font-bold text-gray-900">{formatMontant(d.total ?? d.montant)}</span></div>
-                    <div><span className="block text-gray-400">Solde impayé</span><span className="font-mono font-bold text-gray-900">{formatMontant(d.montant)}</span></div>
-                    <div><span className="block text-gray-400">Banque</span><span className="font-medium text-gray-700">{d.banque}</span></div>
-                    <div><span className="block text-gray-400">Commercial</span><span className="font-medium text-gray-700">{d.commercial_nom || '-'}</span></div>
-                    <div><span className="block text-gray-400">Date / retard</span><span className={cn('font-semibold', days >= 30 ? 'text-red-600' : days >= 7 ? 'text-amber-600' : 'text-gray-700')}>{d.date_facture ? formatDate(d.date_facture) : '-'} · {days}j</span></div>
+
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">Solde impayé</p>
+                      <p className="font-mono text-lg font-bold leading-tight text-gray-950">{formatMontant(d.montant)}</p>
+                      {Number(montantTotal) !== Number(d.montant) && (
+                        <p className="font-mono text-[11px] text-gray-400">sur {formatMontant(montantTotal)}</p>
+                      )}
+                    </div>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-lg px-2 py-1 text-xs font-bold',
+                        severity === 'high'
+                          ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
+                          : severity === 'medium'
+                          ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                          : 'bg-gray-100 text-gray-700'
+                      )}
+                    >
+                      {days} j
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-gray-100 pt-2.5 text-xs text-gray-600">
+                    <StatusBadge statut={d.statut} />
+                    <span className="inline-flex items-center gap-1">
+                      <Landmark className="h-3.5 w-3.5 text-gray-400" />
+                      {d.banque || '-'}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarDays className="h-3.5 w-3.5 text-gray-400" />
+                      {d.date_echeance ? formatDate(d.date_echeance) : d.date_facture ? formatDate(d.date_facture) : '-'}
+                    </span>
+                    {d.commercial_nom && (
+                      <span className="inline-flex min-w-0 items-center gap-1">
+                        <UserRound className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                        <span className="truncate">{d.commercial_nom}</span>
+                      </span>
+                    )}
                   </div>
                 </button>
               );
