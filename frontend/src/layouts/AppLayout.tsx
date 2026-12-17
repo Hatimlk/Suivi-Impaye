@@ -2,7 +2,8 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { ROLE_LABELS, cn } from '../utils';
 import { useAlerts } from '../hooks/useAlerts';
-import { Badge } from '../components/ui';
+import { Badge, Modal } from '../components/ui';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 import { api } from '../services/api';
 import {
   LayoutDashboard,
@@ -18,6 +19,9 @@ import {
   Search,
   ChevronDown,
   Mail,
+  Download,
+  Share,
+  SquarePlus,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -39,6 +43,8 @@ export function AppLayout() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [iosInstallOpen, setIosInstallOpen] = useState(false);
+  const { canPrompt, showIosHint, promptInstall } = usePwaInstall();
   const unreadCount = notifications.filter((notification) => notification.a_compter).length;
   const alertCount = rappels.length + contentieux.length;
 
@@ -306,6 +312,18 @@ export function AppLayout() {
                       <User className="h-4 w-4 text-gray-400" />
                       {isCommercial ? 'Mon portefeuille' : 'Mon espace de gestion'}
                     </button>
+                    {(canPrompt || showIosHint) && (
+                      <button
+                        onClick={() => {
+                          setAccountOpen(false);
+                          if (canPrompt) promptInstall();
+                          else setIosInstallOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-brand-700 transition hover:bg-brand-50"
+                      >
+                        <Download className="h-4 w-4" /> Installer l'application
+                      </button>
+                    )}
                     <button
                       onClick={handleLogout}
                       className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
@@ -325,6 +343,27 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <Modal open={iosInstallOpen} onClose={() => setIosInstallOpen(false)} title="Installer sur iPhone / iPad" size="sm">
+        <ol className="space-y-3 text-sm text-gray-700">
+          <li className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">1</span>
+            <span>Ouvrez cette page dans <strong>Safari</strong>.</span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">2</span>
+            <span className="flex flex-wrap items-center gap-1">
+              Touchez le bouton <strong>Partager</strong> <Share className="h-4 w-4 text-brand-600" />
+            </span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">3</span>
+            <span className="flex flex-wrap items-center gap-1">
+              Choisissez <strong>Sur l'écran d'accueil</strong> <SquarePlus className="h-4 w-4 text-brand-600" />
+            </span>
+          </li>
+        </ol>
+      </Modal>
     </div>
   );
 }

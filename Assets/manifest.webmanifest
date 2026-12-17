@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "PROGAD - Suivi Impayé",
+  "short_name": "Suivi Impayé",
+  "description": "Suivi des impayés et du recouvrement GADIMAT",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f5f8",
+  "theme_color": "#2c518f",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
