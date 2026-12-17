@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { formatMontant, formatDate, formatDateTime, joursDepuis, getPorteur } from '../utils';
+import { formatMontant, formatDate, formatDateTime, joursDepuis, getPorteur, cn } from '../utils';
 import type { Dossier, Action } from '../types';
 import { Card, Button, Select, Textarea, Input, Modal, StatusBadge, Badge, PageSpinner } from '../components/ui';
 import {
   ArrowLeft, Send, Calendar, Building2, Hash, User, FileText,
-  Clock, Printer, Trash2, MessageSquare, Pencil,
+  Clock, Printer, Trash2, MessageSquare, Pencil, Plus,
 } from 'lucide-react';
 import { STATUTS_SUIVI } from '../constants/statuts';
 
@@ -42,6 +42,8 @@ export default function DossierDetailPage() {
   const [editLoading, setEditLoading] = useState(false);
   const [banques, setBanques] = useState<string[]>([]);
   const [commerciaux, setCommerciaux] = useState<{ id: string; nom: string }[]>([]);
+  const actionFormRef = useRef<HTMLDivElement>(null);
+  const [actionFormVisible, setActionFormVisible] = useState(false);
 
   const loadDossier = async () => {
     try {
@@ -161,23 +163,40 @@ export default function DossierDetailPage() {
 
   const handlePrint = () => window.print();
 
+  const scrollToActionForm = () => {
+    actionFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => document.getElementById('action-contenu')?.focus({ preventScroll: true }), 400);
+  };
+
+  // Masque le bouton flottant mobile lorsque le formulaire d'action est à l'écran.
+  useEffect(() => {
+    const el = actionFormRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setActionFormVisible(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading]);
+
   if (loading || !dossier) {
     return <PageSpinner label="Chargement du dossier..." />;
   }
 
+  const retard = joursDepuis(dossier.date_echeance || dossier.date_saisie);
+  const canEditActions = user?.role !== 'lecture_seule';
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-8">
+    <div className="mx-auto max-w-6xl space-y-4 pb-8 sm:space-y-5">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between no-print">
+      <div className="flex items-center justify-between gap-3 no-print">
         <button
           onClick={() => navigate('/dossiers')}
           className="group inline-flex w-fit items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-gray-950"
         >
           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-          Retour à la liste
+          Retour<span className="hidden sm:inline"> à la liste</span>
         </button>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handlePrint}>
+          <Button variant="outline" onClick={handlePrint} className="hidden sm:inline-flex">
             <Printer className="w-4 h-4" />
             Imprimer
           </Button>
@@ -186,7 +205,7 @@ export default function DossierDetailPage() {
 
       {/* Fiche dossier */}
       <Card padding="none" className="overflow-hidden border-gray-200/80 shadow-sm">
-        <div className="border-b border-gray-200 bg-gradient-to-r from-slate-50 via-white to-brand-50/40 p-5 sm:p-6">
+        <div className="border-b border-gray-200 bg-gradient-to-r from-slate-50 via-white to-brand-50/40 p-4 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-600">Dossier impayé</p>
@@ -196,11 +215,34 @@ export default function DossierDetailPage() {
                 <span className="truncate font-mono">{dossier.numero_valeur}</span>
               </div>
             </div>
+            {/* Chiffres clés (mobile) */}
+            <div className="grid grid-cols-2 gap-2 sm:hidden">
+              <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-xs">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">Solde impayé</p>
+                <p className="mt-0.5 break-all font-mono text-lg font-bold leading-tight text-gray-950">{formatMontant(dossier.montant)}</p>
+              </div>
+              <div
+                className={cn(
+                  'rounded-xl border p-3 shadow-xs',
+                  retard >= 30 ? 'border-red-200 bg-red-50' : retard >= 7 ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white'
+                )}
+              >
+                <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">Retard</p>
+                <p
+                  className={cn(
+                    'mt-0.5 text-lg font-bold leading-tight',
+                    retard >= 30 ? 'text-red-700' : retard >= 7 ? 'text-amber-700' : 'text-gray-950'
+                  )}
+                >
+                  {retard} jours
+                </p>
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
               <StatusBadge statut={dossier.statut} />
               {user?.role !== 'lecture_seule' && (
-                <Button variant="outline" size="sm" onClick={() => setShowStatutChange(!showStatutChange)}>
-                  Changer
+                <Button variant="outline" size="sm" onClick={() => setShowStatutChange(!showStatutChange)} className="ml-auto sm:ml-0">
+                  Changer le statut
                 </Button>
               )}
             </div>
@@ -230,11 +272,11 @@ export default function DossierDetailPage() {
         </div>
 
         {/* Infos */}
-        <div className="grid grid-cols-1 gap-3 p-4 min-[420px]:grid-cols-2 sm:p-5 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 p-3 sm:gap-3 sm:p-5 lg:grid-cols-5">
           <InfoField icon={Calendar} label="Date facture" value={dossier.date_facture ? formatDate(dossier.date_facture) : '-'} />
           <InfoField icon={Calendar} label="Échéance" value={dossier.date_echeance ? formatDate(dossier.date_echeance) : '-'} />
           <InfoField icon={Building2} label="Banque" value={dossier.banque} />
-          <InfoField icon={Hash} label="Montant" value={formatMontant(dossier.montant)} bold />
+          <InfoField icon={Hash} label="Montant" value={formatMontant(dossier.montant)} bold className="hidden sm:flex" />
           <InfoField
             icon={FileText}
             label="Type"
@@ -260,7 +302,7 @@ export default function DossierDetailPage() {
         </div>
 
         {dossier.observations && (
-          <div className="px-4 pb-4">
+          <div className="px-3 pb-3 sm:px-4 sm:pb-4">
             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Observation</p>
             <p className="rounded-xl border border-gray-100 bg-gray-50/80 p-3 text-sm leading-6 text-gray-700">{dossier.observations}</p>
           </div>
@@ -268,19 +310,20 @@ export default function DossierDetailPage() {
       </Card>
 
       {/* Actions */}
-      {user?.role !== 'lecture_seule' && (
+      {canEditActions && (
+        <div ref={actionFormRef} className="scroll-mt-4">
         <Card className="no-print border-gray-200/80 shadow-sm">
-          <div className="mb-5 flex items-start gap-3">
+          <div className="mb-4 flex items-start gap-3 sm:mb-5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
               <Send className="h-5 w-5" />
             </div>
             <div>
               <h2 className="font-semibold text-gray-950">Ajouter une action</h2>
-              <p className="mt-0.5 text-sm text-gray-500">Consignez le suivi et programmez une date de rappel si nécessaire.</p>
+              <p className="mt-0.5 hidden text-sm text-gray-500 sm:block">Consignez le suivi et programmez une date de rappel si nécessaire.</p>
             </div>
           </div>
           <form onSubmit={handleAddAction} className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <Select label="Type d'action" value={actionType} onChange={(e) => setActionType(e.target.value)}>
                 <option value="relance">Relance</option>
                 <option value="appel">Appel</option>
@@ -290,7 +333,7 @@ export default function DossierDetailPage() {
                 <option value="autre">Autre</option>
               </Select>
               <Input
-                label="Date limite (optionnelle)"
+                label="Date limite"
                 type="date"
                 min={new Date().toISOString().slice(0, 10)}
                 value={actionDeadline}
@@ -298,6 +341,7 @@ export default function DossierDetailPage() {
               />
             </div>
             <Textarea
+              id="action-contenu"
               label="Compte rendu"
               value={actionContent}
               onChange={(e) => setActionContent(e.target.value)}
@@ -306,18 +350,19 @@ export default function DossierDetailPage() {
               required
             />
             <div className="flex justify-end border-t border-gray-100 pt-4">
-              <Button type="submit" loading={actionLoading} disabled={!actionContent.trim()}>
+              <Button type="submit" loading={actionLoading} disabled={!actionContent.trim()} className="w-full sm:w-auto">
                 <Send className="w-4 h-4" />
                 {actionLoading ? 'Envoi...' : "Enregistrer l'action"}
               </Button>
             </div>
           </form>
         </Card>
+        </div>
       )}
 
       {/* Historique des actions */}
       <Card padding="none" className="overflow-hidden border-gray-200/80 shadow-sm">
-        <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50/70 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-gray-200 bg-gray-50/70 px-4 py-3 sm:px-5 sm:py-4">
           <h2 className="font-semibold text-gray-950">
             Historique des actions
           </h2>
@@ -334,29 +379,29 @@ export default function DossierDetailPage() {
         ) : (
           <div className="divide-y divide-gray-100">
             {dossier.actions.map((action: Action) => (
-              <div key={action.id} className="p-5 transition hover:bg-slate-50/70">
+              <div key={action.id} className="p-4 transition hover:bg-slate-50/70 sm:p-5">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-xs font-bold text-brand-700">
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-xs font-bold text-brand-700 sm:h-9 sm:w-9">
                     {action.auteur_nom?.charAt(0) || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-medium text-gray-900">{action.auteur_nom || 'Inconnu'}</span>
                       <Badge tone="neutral" pill={false}>{action.type_action}</Badge>
-                      <span className="text-xs text-gray-400">{formatDateTime(action.date_action)}</span>
+                      <span className="w-full text-xs text-gray-400 sm:w-auto">{formatDateTime(action.date_action)}</span>
                       {action.date_rappel && (
                         <Badge tone="neutral" pill={false}>
                           Rappel : {formatDate(action.date_rappel)}
                         </Badge>
                       )}
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-700">{action.contenu}</p>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-700">{action.contenu}</p>
                   </div>
                   {canDeleteAction && (
                     <button
                       type="button"
                       onClick={() => handleDeleteAction(action.id)}
-                      className="flex-shrink-0 rounded-md p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                      className="-m-1 flex-shrink-0 rounded-md p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
                       title="Supprimer cette action"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -368,6 +413,20 @@ export default function DossierDetailPage() {
           </div>
         )}
       </Card>
+
+      {/* Bouton flottant mobile : ajouter une action */}
+      {canEditActions && !actionFormVisible && (
+        <div className="no-print pointer-events-none sticky bottom-3 z-20 flex justify-end sm:hidden">
+          <button
+            type="button"
+            onClick={scrollToActionForm}
+            className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 transition active:scale-95"
+          >
+            <Plus className="h-4 w-4" />
+            Ajouter une action
+          </button>
+        </div>
+      )}
 
       {/* Modal modification dossier */}
       <Modal open={showEditModal} onClose={() => setShowEditModal(false)} title="Modifier le dossier">
@@ -477,19 +536,26 @@ function InfoField({
   label,
   value,
   bold,
+  className,
 }: {
   icon: typeof Calendar;
   label: string;
   value: string;
   bold?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="flex min-h-[72px] items-start gap-3 rounded-xl border border-gray-100 bg-slate-50/60 p-3 transition-colors hover:border-gray-200 hover:bg-white">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-400 shadow-xs ring-1 ring-gray-100">
+    <div
+      className={cn(
+        'flex items-start gap-3 rounded-xl border border-gray-100 bg-slate-50/60 p-2.5 transition-colors hover:border-gray-200 hover:bg-white sm:min-h-[72px] sm:p-3',
+        className
+      )}
+    >
+      <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-400 shadow-xs ring-1 ring-gray-100 sm:flex">
         <Icon className="h-4 w-4" />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{label}</p>
+        <p className="text-[10px] font-medium uppercase tracking-wide text-gray-500 sm:text-[11px]">{label}</p>
         <p className={bold ? 'mt-0.5 break-words text-sm font-bold text-gray-950' : 'mt-0.5 break-words text-sm font-semibold text-gray-800'}>{value}</p>
       </div>
     </div>
