@@ -8,9 +8,10 @@ import {
   Card, Table, Thead, Tbody, Tr, Th, Td, Badge, StatusBadge, Button, Input, Select,
   Textarea, Modal, Pagination, EmptyState, PageSpinner, PageHeader,
 } from '../components/ui';
+import { DossierMobileCard } from '../components/DossierMobileCard';
 import {
   Search, Plus, Filter, Download, Eye, Pencil, X, ArrowUpDown, FolderOpen, Upload,
-  Database, ChevronRight, Landmark, CalendarDays, UserRound,
+  Database,
 } from 'lucide-react';
 
 const EMPTY_FORM = {
@@ -393,81 +394,9 @@ export default function DossiersPage() {
         ) : (
           <>
           <div className="space-y-2.5 bg-gray-50/60 p-2.5 md:hidden">
-            {dossiers.map((d) => {
-              const days = joursDepuis(d.date_echeance || d.date_saisie);
-              const severity = days >= 30 ? 'high' : days >= 7 ? 'medium' : 'low';
-              const montantTotal = d.total ?? d.montant;
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => navigate(`/dossiers/${d.id}`)}
-                  aria-label={`Ouvrir le dossier ${d.numero_valeur}`}
-                  className={cn(
-                    'block w-full overflow-hidden rounded-2xl border border-gray-200/80 border-l-4 bg-white p-3.5 text-left shadow-xs transition active:scale-[0.99] active:bg-brand-50/40',
-                    severity === 'high' ? 'border-l-red-500' : severity === 'medium' ? 'border-l-amber-400' : 'border-l-gray-300'
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-bold leading-tight text-gray-950">{d.nom_tire}</p>
-                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500">
-                        <span
-                          className={cn(
-                            'rounded px-1.5 py-px font-semibold',
-                            d.type_valeur === 'LCN' ? 'bg-violet-100 text-violet-700' : 'bg-brand-50 text-brand-700'
-                          )}
-                        >
-                          {d.type_valeur}
-                        </span>
-                        <span className="truncate font-mono">{d.numero_valeur}</span>
-                      </div>
-                    </div>
-                    <ChevronRight className="mt-0.5 h-5 w-5 shrink-0 text-gray-300" />
-                  </div>
-
-                  <div className="mt-3 flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-medium uppercase tracking-wide text-gray-400">Solde impayé</p>
-                      <p className="font-mono text-lg font-bold leading-tight text-gray-950">{formatMontant(d.montant)}</p>
-                      {Number(montantTotal) !== Number(d.montant) && (
-                        <p className="font-mono text-[11px] text-gray-400">sur {formatMontant(montantTotal)}</p>
-                      )}
-                    </div>
-                    <span
-                      className={cn(
-                        'shrink-0 rounded-lg px-2 py-1 text-xs font-bold',
-                        severity === 'high'
-                          ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
-                          : severity === 'medium'
-                          ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                          : 'bg-gray-100 text-gray-700'
-                      )}
-                    >
-                      {days} j
-                    </span>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-gray-100 pt-2.5 text-xs text-gray-600">
-                    <StatusBadge statut={d.statut} />
-                    <span className="inline-flex items-center gap-1">
-                      <Landmark className="h-3.5 w-3.5 text-gray-400" />
-                      {d.banque || '-'}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3.5 w-3.5 text-gray-400" />
-                      {d.date_echeance ? formatDate(d.date_echeance) : d.date_facture ? formatDate(d.date_facture) : '-'}
-                    </span>
-                    {d.commercial_nom && (
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <UserRound className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-                        <span className="truncate">{d.commercial_nom}</span>
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+            {dossiers.map((d) => (
+              <DossierMobileCard key={d.id} dossier={d} onOpen={() => navigate(`/dossiers/${d.id}`)} />
+            ))}
           </div>
           <div className="hidden md:block">
           <Table>

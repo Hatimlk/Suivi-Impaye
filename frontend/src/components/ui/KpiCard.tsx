@@ -8,6 +8,7 @@ interface KpiCardProps {
   value: string;
   icon: ReactNode;
   tone?: SemanticTone | 'brand';
+  className?: string;
 }
 
 const toneClasses: Record<string, { bg: string; text: string }> = {
@@ -19,14 +20,14 @@ const toneClasses: Record<string, { bg: string; text: string }> = {
   neutral: { bg: 'bg-neutral-100', text: 'text-neutral-700' },
 };
 
-export function KpiCard({ label, value, icon, tone = 'brand' }: KpiCardProps) {
+export function KpiCard({ label, value, icon, tone = 'brand', className }: KpiCardProps) {
   const { bg, text } = toneClasses[tone];
   return (
-    <Card className="flex items-center gap-4 transition-shadow hover:shadow-md hover:shadow-gray-900/5">
-      <div className={cn('p-3 rounded-lg', bg, text)}>{icon}</div>
-      <div>
-        <p className="text-sm text-gray-500">{label}</p>
-        <p className={cn('text-2xl font-bold', tone === 'brand' ? 'text-gray-900' : text)}>{value}</p>
+    <Card className={cn('flex items-center gap-3 p-3 transition-shadow hover:shadow-md hover:shadow-gray-900/5 sm:gap-4 sm:p-5', className)}>
+      <div className={cn('shrink-0 rounded-lg p-2 sm:p-3', bg, text)}>{icon}</div>
+      <div className="min-w-0">
+        <p className="truncate text-xs text-gray-500 sm:text-sm">{label}</p>
+        <p className={cn('truncate text-lg font-bold sm:text-2xl', tone === 'brand' ? 'text-gray-900' : text)}>{value}</p>
       </div>
     </Card>
   );
