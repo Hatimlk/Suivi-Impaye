@@ -17,6 +17,7 @@ import {
 import {
   Card, Button, PageSpinner, EmptyState, ChartTooltip
 } from '../components/ui';
+import { useIsMobile } from '../hooks/useMediaQuery';
 
 function formatKAxis(value: number) {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
@@ -26,6 +27,7 @@ function formatKAxis(value: number) {
 
 const axisTick = { fontSize: 11, fill: CHART_INK.secondary };
 const valueAxisTick = { fontSize: 12, fill: CHART_INK.muted };
+const mobileTick = { fontSize: 10, fill: CHART_INK.muted };
 
 const MONTH_NAMES = [
   'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -105,7 +107,7 @@ function RelanceCalendar() {
         <div className="flex items-center gap-1 bg-brand-50/80 px-2 py-1 rounded-xl border border-brand-100">
           <button
             onClick={prevMonth}
-            className="p-0.5 hover:bg-brand-200/50 rounded-md transition text-brand-700 cursor-pointer"
+            className="p-1.5 sm:p-0.5 hover:bg-brand-200/50 rounded-md transition text-brand-700 cursor-pointer"
             title="Mois précédent"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -115,7 +117,7 @@ function RelanceCalendar() {
           </span>
           <button
             onClick={nextMonth}
-            className="p-0.5 hover:bg-brand-200/50 rounded-md transition text-brand-700 cursor-pointer"
+            className="p-1.5 sm:p-0.5 hover:bg-brand-200/50 rounded-md transition text-brand-700 cursor-pointer"
             title="Mois suivant"
           >
             <ChevronRight className="w-3.5 h-3.5" />
@@ -136,7 +138,7 @@ function RelanceCalendar() {
       <div className="grid grid-cols-7 gap-1 text-center">
         {/* Empty cells for starting day offset */}
         {Array.from({ length: firstDayOfMonth }).map((_, i) => (
-          <div key={`empty-${i}`} className="h-7 w-7" />
+          <div key={`empty-${i}`} className="h-9 w-9 sm:h-7 sm:w-7" />
         ))}
 
         {/* Days of the month */}
@@ -152,7 +154,7 @@ function RelanceCalendar() {
               key={day}
               onClick={() => setSelectedDay(day)}
               className={cn(
-                'h-7 w-7 mx-auto flex items-center justify-center text-xs rounded-full transition-all duration-150 relative cursor-pointer font-medium select-none focus:outline-none',
+                'h-9 w-9 sm:h-7 sm:w-7 mx-auto flex items-center justify-center text-sm sm:text-xs rounded-full transition-all duration-150 relative cursor-pointer font-medium select-none focus:outline-none',
                 isSelected
                   ? 'bg-brand-600 text-white font-bold shadow-md ring-2 ring-brand-300 scale-110'
                   : hasEvents
@@ -195,10 +197,10 @@ function RelanceCalendar() {
               </div>
             ) : (
               selectedEvents.map((evt) => (
-                <button key={evt.id} onClick={() => navigate(`/dossiers/${evt.id}`)} className="w-full text-left bg-slate-800/80 p-2 rounded-lg border border-slate-700/50 space-y-1 hover:border-brand-400 transition">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-brand-300">{evt.nom_tire}</span>
-                    <span className="text-[11px] font-mono font-bold text-emerald-400">{formatMontant(Number(evt.montant))}</span>
+                <button key={evt.id} onClick={() => navigate(`/dossiers/${evt.id}`)} className="w-full text-left bg-slate-800/80 p-2.5 sm:p-2 rounded-lg border border-slate-700/50 space-y-1 hover:border-brand-400 transition">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs font-bold text-brand-300">{evt.nom_tire}</span>
+                    <span className="shrink-0 text-[11px] font-mono font-bold text-emerald-400">{formatMontant(Number(evt.montant))}</span>
                   </div>
                   <p className="text-[11px] text-slate-300 leading-tight">{evt.type_valeur} · {evt.commercial_nom || 'Non assigné'} · {evt.statut}</p>
                   {evt.observations && <p className="text-[10px] text-slate-400 truncate">{evt.observations.split(' | Date facture :')[0]}</p>}
@@ -210,7 +212,7 @@ function RelanceCalendar() {
           <div className="pt-1">
             <button
               onClick={() => navigate(`/dossiers`)}
-              className="w-full py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1"
+              className="w-full py-2.5 sm:py-1.5 bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1"
             >
               <span>Voir les dossiers</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -236,6 +238,7 @@ const COMMERCIAL_COLORS = [
 function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
   const [periodMode, setPeriodMode] = useState<'hebdo' | 'mensuel' | 'annuel'>('mensuel');
   const [selectedCommercial, setSelectedCommercial] = useState<string>('all');
+  const isMobile = useIsMobile();
 
   const commercials = (stats.parCommercial || [])
     .map((c) => c.commercial_nom)
@@ -268,7 +271,7 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
   }, 0);
 
   return (
-    <Card className="lg:col-span-12 p-5 sm:p-6 space-y-4 shadow-xs border-gray-200">
+    <Card className="lg:col-span-12 p-4 sm:p-6 space-y-4 shadow-xs border-gray-200">
       {/* Header controls: Title + Period Pills + Commercial Select */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-gray-100">
         <div>
@@ -276,19 +279,19 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
             <TrendingUp className="w-4 h-4 text-brand-600" />
             <h2 className="text-base font-bold text-gray-900">Évolution des Impayés</h2>
           </div>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="hidden text-xs text-gray-500 mt-0.5 sm:block">
             Courbes des montants par périodicité (Hebdo, Mois, Annuel) et commercial
           </p>
         </div>
 
         {/* Filters Controls Group */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           {/* Period Selector Tabs */}
           <div className="flex items-center bg-gray-100 p-1 rounded-xl border border-gray-200/80">
             <button
               onClick={() => setPeriodMode('hebdo')}
               className={cn(
-                'px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer',
+                'flex-1 px-2.5 py-1.5 sm:flex-none sm:py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer',
                 periodMode === 'hebdo'
                   ? 'bg-white text-brand-700 shadow-xs font-bold'
                   : 'text-gray-600 hover:text-gray-900'
@@ -299,7 +302,7 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
             <button
               onClick={() => setPeriodMode('mensuel')}
               className={cn(
-                'px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer',
+                'flex-1 px-2.5 py-1.5 sm:flex-none sm:py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer',
                 periodMode === 'mensuel'
                   ? 'bg-white text-brand-700 shadow-xs font-bold'
                   : 'text-gray-600 hover:text-gray-900'
@@ -310,7 +313,7 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
             <button
               onClick={() => setPeriodMode('annuel')}
               className={cn(
-                'px-2.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer',
+                'flex-1 px-2.5 py-1.5 sm:flex-none sm:py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer',
                 periodMode === 'annuel'
                   ? 'bg-white text-brand-700 shadow-xs font-bold'
                   : 'text-gray-600 hover:text-gray-900'
@@ -325,7 +328,7 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
             <select
               value={selectedCommercial}
               onChange={(e) => setSelectedCommercial(e.target.value)}
-              className="pl-7 pr-8 py-1.5 bg-brand-50/80 border border-brand-200 text-brand-800 text-xs font-bold rounded-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="w-full sm:w-auto pl-7 pr-8 py-2 sm:py-1.5 bg-brand-50/80 border border-brand-200 text-brand-800 text-xs font-bold rounded-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-400"
             >
               <option value="all">Tous les commerciaux (Comparatif)</option>
               {commercials.map((c) => (
@@ -340,8 +343,8 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
       </div>
 
       {/* Metric summary bar */}
-      <div className="flex items-center justify-between bg-gray-50/80 px-3.5 py-2 rounded-xl border border-gray-100 text-xs">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-1 bg-gray-50/80 px-3.5 py-2 rounded-xl border border-gray-100 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-medium text-gray-500">Période :</span>
           <span className="font-bold text-gray-800 uppercase tracking-wider">
             {periodMode === 'hebdo' ? 'Hebdomadaire' : periodMode === 'mensuel' ? 'Mensuelle' : 'Annuelle'}
@@ -358,17 +361,18 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
       </div>
 
       {/* Chart Canvas */}
-      <div className="h-[360px] sm:h-[430px] xl:h-[500px]">
+      <div className="h-[300px] sm:h-[430px] xl:h-[500px]">
         <ResponsiveContainer width="100%" height="100%">
           {selectedCommercial === 'all' ? (
-          <LineChart data={activeData} margin={{ left: -10, right: 15, top: 10, bottom: 0 }}>
+          <LineChart data={activeData} margin={isMobile ? { left: -18, right: 6, top: 8, bottom: 0 } : { left: -10, right: 15, top: 10, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={CHART_INK.gridline} strokeDasharray="3 3" />
-            <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
-            <YAxis tickFormatter={formatKAxis} tick={valueAxisTick} axisLine={false} tickLine={false} />
+            <XAxis dataKey="label" tick={isMobile ? mobileTick : axisTick} axisLine={false} tickLine={false} minTickGap={isMobile ? 12 : 5} />
+            <YAxis tickFormatter={formatKAxis} tick={isMobile ? mobileTick : valueAxisTick} axisLine={false} tickLine={false} />
             <Tooltip content={(p: any) => <ChartTooltip {...p} formatter={formatMontant} />} />
             <Legend
-              wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}
+              wrapperStyle={{ fontSize: isMobile ? '10px' : '11px', paddingTop: isMobile ? '4px' : '10px', lineHeight: '16px' }}
               iconType="circle"
+              iconSize={isMobile ? 7 : 14}
             />
             {/* Total General Line */}
             <Line
@@ -376,9 +380,9 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
               dataKey="total_montant"
               name="Total Général"
               stroke="#0f172a"
-              strokeWidth={3}
               strokeDasharray="4 4"
-              dot={{ r: 4, fill: '#0f172a' }}
+              strokeWidth={isMobile ? 2 : 3}
+              dot={isMobile ? false : { r: 4, fill: '#0f172a' }}
             />
             {/* Per Commercial Lines */}
             {commercials.map((commName, idx) => (
@@ -388,14 +392,14 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
                 dataKey={commName}
                 name={commName}
                 stroke={COMMERCIAL_COLORS[idx % COMMERCIAL_COLORS.length]}
-                strokeWidth={2.5}
-                dot={{ r: 3.5, strokeWidth: 1.5, stroke: '#fff' }}
+                strokeWidth={isMobile ? 1.75 : 2.5}
+                dot={isMobile ? false : { r: 3.5, strokeWidth: 1.5, stroke: '#fff' }}
                 activeDot={{ r: 5.5 }}
               />
             ))}
           </LineChart>
           ) : (
-          <AreaChart data={activeData} margin={{ left: -10, right: 15, top: 10, bottom: 0 }}>
+          <AreaChart data={activeData} margin={isMobile ? { left: -18, right: 6, top: 8, bottom: 0 } : { left: -10, right: 15, top: 10, bottom: 0 }}>
             <defs>
               <linearGradient id="colorSingleComm" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor={COMMERCIAL_COLORS[0]} stopOpacity={0.4} />
@@ -403,8 +407,8 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke={CHART_INK.gridline} strokeDasharray="3 3" />
-            <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
-            <YAxis tickFormatter={formatKAxis} tick={valueAxisTick} axisLine={false} tickLine={false} />
+            <XAxis dataKey="label" tick={isMobile ? mobileTick : axisTick} axisLine={false} tickLine={false} minTickGap={isMobile ? 12 : 5} />
+            <YAxis tickFormatter={formatKAxis} tick={isMobile ? mobileTick : valueAxisTick} axisLine={false} tickLine={false} />
             <Tooltip content={(p: any) => <ChartTooltip {...p} formatter={formatMontant} />} />
             <Area
               type="monotone"
@@ -413,7 +417,7 @@ function EvolutionImpayesChart({ stats }: { stats: DashboardStats }) {
               stroke={COMMERCIAL_COLORS[0]}
               strokeWidth={3}
               fill="url(#colorSingleComm)"
-              dot={{ r: 4, fill: COMMERCIAL_COLORS[0], strokeWidth: 2, stroke: '#fff' }}
+              dot={isMobile ? false : { r: 4, fill: COMMERCIAL_COLORS[0], strokeWidth: 2, stroke: '#fff' }}
               activeDot={{ r: 6.5 }}
             />
           </AreaChart>
@@ -481,25 +485,25 @@ export default function DashboardPage() {
   const portfolioYear = stats.total.date_reference ? new Date(stats.total.date_reference).getFullYear() : new Date().getFullYear();
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-4 pb-8 sm:space-y-6">
       {/* Top Banner Title */}
-      <div className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-r from-white via-white to-brand-50/70 p-5 shadow-sm md:flex-row md:items-center sm:p-6">
+      <div className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-r from-white via-white to-brand-50/70 p-4 shadow-sm md:flex-row md:items-center sm:p-6">
         <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-brand-200/30 blur-3xl" />
         <div>
           <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Pilotage du portefeuille</p>
-          <h1 className="text-2xl font-extrabold text-gray-950 tracking-tight sm:text-3xl">Dashboard Recouvrement</h1>
-          <p className="text-xs text-gray-500 mt-1 font-medium">
+          <h1 className="text-xl font-extrabold text-gray-950 tracking-tight sm:text-3xl">Dashboard Recouvrement</h1>
+          <p className="hidden text-xs text-gray-500 mt-1 font-medium sm:block">
             Vue synthétique du portefeuille et suivi analytique dans PROGAD
           </p>
         </div>
-        <div className="relative flex flex-wrap items-center gap-2">
+        <div className="relative grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <Button variant="outline" onClick={handleExport} className="rounded-xl">
             <Download className="w-4 h-4" />
-            <span>Exporter Rapport</span>
+            <span>Exporter<span className="hidden sm:inline"> Rapport</span></span>
           </Button>
           <Button onClick={() => navigate('/dossiers')} className="rounded-xl shadow-md shadow-brand-600/20">
             <Plus className="w-4 h-4" />
-            <span>Nouveau Dossier</span>
+            <span><span className="hidden sm:inline">Nouveau </span>Dossier</span>
           </Button>
         </div>
       </div>
@@ -611,106 +615,145 @@ export default function DashboardPage() {
         </div>
 
         {/* RIGHT MAIN CONTENT AREA */}
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
 
           {/* Top Metric Cards Row */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Card className="flex items-center gap-3.5 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md">
-              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
+            <Card className="flex flex-col items-start gap-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3.5 sm:p-4 hover:border-sky-300 hover:shadow-md">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0 [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6">
                 <Layers className="w-6 h-6" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total impayés</p>
-                <p className="text-lg font-extrabold text-gray-900 leading-tight">{stats.total.count} Dossiers</p>
+              <div className="min-w-0 w-full">
+                <p className="truncate text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total impayés</p>
+                <p className="text-base sm:text-lg font-extrabold text-gray-900 leading-tight">{stats.total.count} Dossiers</p>
                 <p className="text-xs font-mono font-semibold text-sky-600 truncate">{formatMontant(stats.total.montant)}</p>
               </div>
             </Card>
 
-            <Card className="flex items-center gap-3.5 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
-              <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0">
+            <Card className="flex flex-col items-start gap-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3.5 sm:p-4 hover:border-brand-300 hover:shadow-md">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0 [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6">
                 <CreditCard className="w-6 h-6" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Chèques (CHQ)</p>
-                <p className="text-lg font-extrabold text-gray-900 leading-tight">{chqData.count} Dossiers</p>
+              <div className="min-w-0 w-full">
+                <p className="truncate text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider">Chèques (CHQ)</p>
+                <p className="text-base sm:text-lg font-extrabold text-gray-900 leading-tight">{chqData.count} Dossiers</p>
                 <p className="text-xs font-mono font-semibold text-brand-600 truncate">{formatMontant(chqData.total_montant)}</p>
               </div>
             </Card>
 
-            <Card className="flex items-center gap-3.5 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md">
-              <div className="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center flex-shrink-0">
+            <Card className="flex flex-col items-start gap-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3.5 sm:p-4 hover:border-violet-300 hover:shadow-md">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center flex-shrink-0 [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6">
                 <FileText className="w-6 h-6" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Lettres de Change</p>
-                <p className="text-lg font-extrabold text-gray-900 leading-tight">{lcnData.count} Dossiers</p>
+              <div className="min-w-0 w-full">
+                <p className="truncate text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider">Lettres de Change</p>
+                <p className="text-base sm:text-lg font-extrabold text-gray-900 leading-tight">{lcnData.count} Dossiers</p>
                 <p className="text-xs font-mono font-semibold text-violet-600 truncate">{formatMontant(lcnData.total_montant)}</p>
               </div>
             </Card>
 
-            <Card className="flex items-center gap-3.5 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+            <Card className="flex flex-col items-start gap-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-3.5 sm:p-4 hover:border-emerald-300 hover:shadow-md">
+              <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 [&>svg]:w-5 [&>svg]:h-5 sm:[&>svg]:w-6 sm:[&>svg]:h-6">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Taux Régularisation</p>
-                <p className="text-lg font-extrabold text-gray-900 leading-tight">{regulariseRate} %</p>
+              <div className="min-w-0 w-full">
+                <p className="truncate text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider">Taux Régularisation</p>
+                <p className="text-base sm:text-lg font-extrabold text-gray-900 leading-tight">{regulariseRate} %</p>
                 <p className="text-xs font-semibold text-emerald-600 truncate">{contentieuxCount} dossier(s) en contentieux</p>
               </div>
             </Card>
           </div>
 
           {/* Row 1: Full-width main evolution chart */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
 
             {/* Main Evolution Chart by Period & Commercial */}
             <EvolutionImpayesChart stats={stats} />
 
             {/* Relance calendar below the chart */}
             <div className="lg:col-span-12">
-              <Card className="p-4">
+              <Card className="p-3 sm:p-4">
                 <RelanceCalendar />
               </Card>
             </div>
           </div>
 
           {/* Row 2: Bank Breakdown Bar Chart + Commercial Portfolio Breakdown */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-gray-900">Répartition par Banque (DH)</h2>
-                <span className="text-xs text-gray-400">Top Banques</span>
-              </div>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={topBanques} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke={CHART_INK.gridline} strokeDasharray="3 3" />
-                  <XAxis dataKey="banque" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={formatKAxis} tick={valueAxisTick} axisLine={false} tickLine={false} />
-                  <Tooltip content={(p: any) => <ChartTooltip {...p} formatter={formatMontant} />} />
-                  <Bar dataKey="total_montant" name="Montant" radius={[6, 6, 0, 0]} maxBarSize={28} fill={SEQUENTIAL_BLUE[450]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </Card>
-
-            <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-gray-900">Portefeuille par Commercial</h2>
-                <span className="text-xs text-gray-400">Montant total</span>
-              </div>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={stats.parCommercial} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke={CHART_INK.gridline} strokeDasharray="3 3" />
-                  <XAxis dataKey="commercial_nom" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={formatKAxis} tick={valueAxisTick} axisLine={false} tickLine={false} />
-                  <Tooltip content={(p: any) => <ChartTooltip {...p} formatter={formatMontant} />} />
-                  <Bar dataKey="total_montant" name="Montant" radius={[6, 6, 0, 0]} maxBarSize={28} fill="#6366f1" />
-                </BarChart>
-              </ResponsiveContainer>
-            </Card>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <BreakdownBarChart
+              title="Répartition par Banque (DH)"
+              hint="Top Banques"
+              data={topBanques}
+              categoryKey="banque"
+              color={SEQUENTIAL_BLUE[450]}
+            />
+            <BreakdownBarChart
+              title="Portefeuille par Commercial"
+              hint="Montant total"
+              data={stats.parCommercial}
+              categoryKey="commercial_nom"
+              color="#6366f1"
+            />
           </div>
 
         </div>
       </div>
     </div>
+  );
+}
+
+function BreakdownBarChart({
+  title,
+  hint,
+  data,
+  categoryKey,
+  color,
+}: {
+  title: string;
+  hint: string;
+  data: any[];
+  categoryKey: string;
+  color: string;
+}) {
+  const isMobile = useIsMobile();
+  const tooltip = <Tooltip content={(p: any) => <ChartTooltip {...p} formatter={formatMontant} />} />;
+
+  return (
+    <Card className="p-4 sm:p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-bold text-gray-900">{title}</h2>
+        <span className="shrink-0 text-xs text-gray-400">{hint}</span>
+      </div>
+      {isMobile ? (
+        // Barres horizontales : les libellés restent lisibles sur petit écran.
+        <ResponsiveContainer width="100%" height={Math.max(160, data.length * 34 + 20)}>
+          <BarChart data={data} layout="vertical" margin={{ left: 0, right: 12, top: 0, bottom: 0 }}>
+            <CartesianGrid horizontal={false} stroke={CHART_INK.gridline} strokeDasharray="3 3" />
+            <XAxis type="number" tickFormatter={formatKAxis} tick={mobileTick} axisLine={false} tickLine={false} />
+            <YAxis
+              type="category"
+              dataKey={categoryKey}
+              width={96}
+              tick={{ ...mobileTick, fill: CHART_INK.secondary }}
+              tickFormatter={(v: string) => (v && v.length > 14 ? `${v.slice(0, 13)}…` : v)}
+              axisLine={false}
+              tickLine={false}
+            />
+            {tooltip}
+            <Bar dataKey="total_montant" name="Montant" radius={[0, 6, 6, 0]} maxBarSize={20} fill={color} />
+          </BarChart>
+        </ResponsiveContainer>
+      ) : (
+        <ResponsiveContainer width="100%" height={220}>
+          <BarChart data={data} margin={{ left: -10, right: 10, top: 10, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={CHART_INK.gridline} strokeDasharray="3 3" />
+            <XAxis dataKey={categoryKey} tick={axisTick} axisLine={false} tickLine={false} />
+            <YAxis tickFormatter={formatKAxis} tick={valueAxisTick} axisLine={false} tickLine={false} />
+            {tooltip}
+            <Bar dataKey="total_montant" name="Montant" radius={[6, 6, 0, 0]} maxBarSize={28} fill={color} />
+          </BarChart>
+        </ResponsiveContainer>
+      )}
+    </Card>
   );
 }
