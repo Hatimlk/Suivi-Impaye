@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
-import { formatMontant, formatDate } from '../utils';
+import { formatMontant, formatDate, cn } from '../utils';
 import type { Dossier } from '../types';
 import {
   Gavel, Search, Filter, X, Eye, Scale, CheckCircle2, WalletCards, CircleDollarSign,
@@ -11,6 +11,7 @@ import {
   Textarea, Modal, Pagination, EmptyState, PageSpinner, PageHeader,
 } from '../components/ui';
 import { STATUTS_SUIVI } from '../constants/statuts';
+import { DossierMobileCard } from '../components/DossierMobileCard';
 
 const STATUTS_DECISION = [...STATUTS_SUIVI];
 
@@ -127,7 +128,7 @@ export default function DerogationPage() {
   const visibleAmount = dossiers.reduce((sum, dossier) => sum + Number(dossier.montant || 0), 0);
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-4 pb-8 sm:space-y-5">
       <PageHeader
         title={
           <span className="flex items-center gap-2">
@@ -135,18 +136,24 @@ export default function DerogationPage() {
             Dérogation des dossiers
           </span>
         }
-        subtitle="Décision finale sur les dossiers — la charge reste chez le commercial"
+        subtitle="Décision finale — la charge reste chez le commercial"
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         <DecisionSummary icon={WalletCards} label="Dossiers à examiner" value={String(total)} tone="brand" />
-        <DecisionSummary icon={CircleDollarSign} label="Montant sur cette page" value={formatMontant(visibleAmount)} tone="success" />
+        <DecisionSummary
+          icon={CircleDollarSign}
+          label="Montant sur cette page"
+          value={formatMontant(visibleAmount)}
+          tone="success"
+          className="order-first col-span-2 sm:order-none sm:col-span-1"
+        />
         <DecisionSummary icon={Filter} label="Filtres actifs" value={String(activeFilterCount)} tone="warning" />
       </div>
 
       <Card padding="sm" className="border-gray-200/80 shadow-sm">
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <div className="flex-1">
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -171,7 +178,7 @@ export default function DerogationPage() {
         </div>
 
         {showFilters && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mt-3 pt-3 border-t border-gray-100">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3 pt-3 border-t border-gray-100">
             <Select label="Banque" value={filters.banque || ''} onChange={(e) => setFilter('banque', e.target.value)}>
               <option value="">Toutes les banques</option>
               {banques.map((b) => <option key={b} value={b}>{b}</option>)}
@@ -210,6 +217,23 @@ export default function DerogationPage() {
         ) : dossiers.length === 0 ? (
           <EmptyState title="Aucun dossier trouvé" />
         ) : (
+          <>
+          <div className="space-y-2.5 bg-gray-50/60 p-2.5 md:hidden">
+            {dossiers.map((d) => (
+              <DossierMobileCard
+                key={d.id}
+                dossier={d}
+                onOpen={() => navigate(`/dossiers/${d.id}`)}
+                actions={(
+                  <Button size="sm" className="flex-1" onClick={() => openDecision(d)}>
+                    <Gavel className="h-4 w-4" />
+                    Prendre une décision
+                  </Button>
+                )}
+              />
+            ))}
+          </div>
+          <div className="hidden md:block">
           <Table>
             <Thead className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur">
               <tr>
@@ -281,6 +305,8 @@ export default function DerogationPage() {
               ))}
             </Tbody>
           </Table>
+          </div>
+          </>
         )}
 
         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
@@ -293,8 +319,8 @@ export default function DerogationPage() {
       >
         {decisionDossier && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-gray-100 bg-gradient-to-br from-gray-50 to-white p-4">
-              <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="rounded-xl border border-gray-100 bg-gradient-to-br from-gray-50 to-white p-3 sm:p-4">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm [&_p]:break-words">
                 <div>
                   <span className="text-gray-500">Dossier:</span>
                   <p className="font-medium text-gray-900">{decisionDossier.numero_valeur}</p>
@@ -344,7 +370,7 @@ export default function DerogationPage() {
               </p>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button variant="ghost" onClick={() => setDecisionDossier(null)}>
                 Annuler
               </Button>
@@ -360,11 +386,12 @@ export default function DerogationPage() {
   );
 }
 
-function DecisionSummary({ icon: Icon, label, value, tone }: {
+function DecisionSummary({ icon: Icon, label, value, tone, className }: {
   icon: typeof Scale;
   label: string;
   value: string;
   tone: 'brand' | 'success' | 'warning';
+  className?: string;
 }) {
   const tones = {
     brand: 'bg-brand-50 text-brand-600 ring-brand-100',
@@ -372,12 +399,12 @@ function DecisionSummary({ icon: Icon, label, value, tone }: {
     warning: 'bg-amber-50 text-amber-600 ring-amber-100',
   };
   return (
-    <Card className="flex items-center gap-3 border-gray-200/80 py-4 shadow-sm">
-      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
+    <Card className={cn('flex items-center gap-3 border-gray-200/80 p-3 shadow-sm sm:py-4', className)}>
+      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-10 sm:w-10 ${tones[tone]}`}>
         <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-gray-500">{label}</p>
+        <p className="truncate text-xs font-medium text-gray-500">{label}</p>
         <p className="mt-0.5 truncate text-lg font-bold text-gray-950">{value}</p>
       </div>
     </Card>

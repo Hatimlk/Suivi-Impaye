@@ -376,7 +376,7 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-4 pb-8 sm:space-y-5">
       <PageHeader
         title={(
           <span className="flex items-center gap-2">
@@ -386,8 +386,8 @@ export default function AdminPage() {
         )}
         subtitle="Gestion des utilisateurs, référentiels et journal d'audit"
         actions={(
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleTestSmtp} loading={smtpTesting}>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <Button variant="outline" onClick={handleTestSmtp} loading={smtpTesting} className="flex-1 sm:flex-none">
               <MailCheck className="h-4 w-4" />
               Tester SMTP
             </Button>
@@ -405,7 +405,7 @@ export default function AdminPage() {
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={cn(
-                'flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium whitespace-nowrap transition',
+                'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition sm:px-4 sm:py-2.5',
                 activeTab === tab.key
                   ? 'bg-brand-600 text-white shadow-sm'
                   : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800'
@@ -419,19 +419,19 @@ export default function AdminPage() {
       </div>
       </Card>
 
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-gray-200/80 bg-gradient-to-r from-white to-slate-50 px-5 py-4 shadow-sm sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200/80 bg-gradient-to-r from-white to-slate-50 px-4 py-3 shadow-sm sm:px-5 sm:py-4">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
             <CurrentTabIcon className="h-5 w-5" />
           </div>
           <div>
             <h2 className="font-semibold text-gray-950">{currentTab.label}</h2>
-            <p className="text-xs text-gray-500">Gérez et maintenez les données de cette section.</p>
+            <p className="hidden text-xs text-gray-500 sm:block">Gérez et maintenez les données de cette section.</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm shadow-xs ring-1 ring-gray-100">
+        <div className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm shadow-xs ring-1 ring-gray-100">
           <Activity className="h-4 w-4 text-emerald-500" />
-          <span className="text-gray-500">Total</span>
+          <span className="hidden text-gray-500 sm:inline">Total</span>
           <span className="font-bold text-gray-950">{currentCount}</span>
         </div>
       </div>
@@ -439,7 +439,7 @@ export default function AdminPage() {
       {activeTab === 'users' && (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <Button onClick={openNewUser}>
+            <Button onClick={openNewUser} className="w-full sm:w-auto">
               <Plus className="w-4 h-4" />
               Nouvel utilisateur
             </Button>
@@ -450,6 +450,50 @@ export default function AdminPage() {
             ) : users.length === 0 ? (
               <EmptyState icon={<Users className="w-6 h-6" />} title="Aucun utilisateur" />
             ) : (
+              <>
+              <ul className="divide-y divide-gray-100 md:hidden">
+                {users.map((u) => (
+                  <li key={u.id} className="space-y-3 p-4">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{u.nom.charAt(0)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-gray-950">{u.nom}</p>
+                        <p className="truncate text-xs text-gray-500">{u.email}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                          <Badge tone="neutral" pill={false}>{ROLE_LABELS[u.role] || u.role}</Badge>
+                          <span>depuis le {formatDate(u.date_creation)}</span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleToggleUser(u.id)}
+                        className="-m-1 shrink-0 rounded-lg p-2 transition hover:bg-gray-100"
+                        title={u.actif ? 'Désactiver' : 'Activer'}
+                        aria-label={u.actif ? `Désactiver ${u.nom}` : `Activer ${u.nom}`}
+                      >
+                        {u.actif ? (
+                          <ToggleRight className="h-6 w-6 text-success-600" />
+                        ) : (
+                          <ToggleLeft className="h-6 w-6 text-gray-400" />
+                        )}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button variant="secondary" size="sm" onClick={() => openEditUser(u)}>
+                        Modifier
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={resetSubmittingId === u.id}
+                        onClick={() => handleResetPassword(u)}
+                      >
+                        Réinitialiser
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block">
               <Table>
                 <Thead className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur">
                   <tr>
@@ -505,6 +549,8 @@ export default function AdminPage() {
                   ))}
                 </Tbody>
               </Table>
+              </div>
+              </>
             )}
           </Card>
         </div>
@@ -513,12 +559,12 @@ export default function AdminPage() {
       {activeTab === 'banques' && (
         <div className="space-y-4">
           <form onSubmit={handleCreateBanque} className="flex items-start gap-2 rounded-2xl border border-gray-200/80 bg-white p-3 shadow-sm">
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <Input value={banqueNom} onChange={(e) => setBanqueNom(e.target.value)} placeholder="Nom de la banque" required />
             </div>
-            <Button type="submit" loading={banqueSubmitting}>
+            <Button type="submit" loading={banqueSubmitting} aria-label="Ajouter">
               <Plus className="w-4 h-4" />
-              Ajouter
+              <span className="hidden sm:inline">Ajouter</span>
             </Button>
           </form>
           <Card padding="none" className="overflow-hidden border-gray-200/80 shadow-sm">
@@ -529,14 +575,14 @@ export default function AdminPage() {
             ) : (
               <ul className="divide-y divide-gray-100">
                 {banques.map((b) => (
-                  <li key={b.id} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition">
-                    <div className="flex items-center gap-3">
+                  <li key={b.id} className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-gray-50 transition sm:py-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <span className="text-sm text-gray-900 font-medium">{b.nom}</span>
                       {!b.actif && <span className="text-xs text-gray-400">(inactif)</span>}
                     </div>
                     <button
                       onClick={() => handleDeleteBanque(b.id)}
-                      className="p-1.5 text-danger-600 hover:bg-danger-50 rounded-lg transition"
+                      className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg transition sm:p-1.5"
                       title="Supprimer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -560,7 +606,7 @@ export default function AdminPage() {
               <Plus className="w-4 h-4" /> Ajouter
             </Button>
           </form>
-          <Card padding="none" className="max-h-[640px] overflow-y-auto border-gray-200/80 shadow-sm">
+          <Card padding="none" className="overflow-y-auto border-gray-200/80 shadow-sm sm:max-h-[640px]">
             {partenairesLoading ? (
               <PageSpinner label="Chargement..." />
             ) : partenaires.length === 0 ? (
@@ -570,16 +616,16 @@ export default function AdminPage() {
             ) : (
               <ul className="divide-y divide-gray-100">
                 {filteredPartenaires.map((partenaire) => (
-                  <li key={partenaire.id} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition">
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-gray-900 font-medium">{partenaire.nom}</span>
+                  <li key={partenaire.id} className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-gray-50 transition sm:py-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="min-w-0 break-words text-sm text-gray-900 font-medium">{partenaire.nom}</span>
                       <ActifBadge actif={partenaire.actif} />
                     </div>
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => handleEditPartenaire(partenaire)} className="p-1.5 text-brand-600 hover:bg-brand-50 rounded-lg" title="Modifier">
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button onClick={() => handleEditPartenaire(partenaire)} className="p-2 sm:p-1.5 text-brand-600 hover:bg-brand-50 rounded-lg" title="Modifier">
                         <Pencil className="w-4 h-4" />
                       </button>
-                      <button onClick={() => handleTogglePartenaire(partenaire.id)} className="p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg" title={partenaire.actif ? 'Désactiver' : 'Activer'}>
+                      <button onClick={() => handleTogglePartenaire(partenaire.id)} className="p-2 sm:p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg" title={partenaire.actif ? 'Désactiver' : 'Activer'}>
                         {partenaire.actif ? <ToggleRight className="w-5 h-5 text-emerald-600" /> : <ToggleLeft className="w-5 h-5" />}
                       </button>
                     </div>
@@ -594,15 +640,15 @@ export default function AdminPage() {
       {activeTab === 'statuts' && (
         <div className="space-y-4">
           <div className="flex justify-end">
-            <Button onClick={() => setShowStatutForm(!showStatutForm)}>
+            <Button onClick={() => setShowStatutForm(!showStatutForm)} className="w-full sm:w-auto">
               <Plus className="w-4 h-4" />
               Nouveau statut
             </Button>
           </div>
           {showStatutForm && (
             <Card>
-              <form onSubmit={handleCreateStatut} className="flex gap-3 items-end">
-                <div className="flex-1">
+              <form onSubmit={handleCreateStatut} className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+                <div className="col-span-2 sm:flex-1">
                   <Input
                     label="Libellé"
                     value={statutForm.libelle}
@@ -610,7 +656,7 @@ export default function AdminPage() {
                     required
                   />
                 </div>
-                <div className="w-24">
+                <div className="sm:w-24">
                   <Input
                     label="Ordre"
                     type="number"
@@ -618,7 +664,7 @@ export default function AdminPage() {
                     onChange={(e) => setStatutForm({ ...statutForm, ordre: parseInt(e.target.value) || 0 })}
                   />
                 </div>
-                <div className="w-24">
+                <div className="sm:w-24">
                   <label className="text-sm font-medium text-gray-700 mb-1 block">Couleur</label>
                   <input
                     type="color"
@@ -627,8 +673,8 @@ export default function AdminPage() {
                     className="w-full h-10 px-1 py-1 border border-gray-300 rounded-lg cursor-pointer"
                   />
                 </div>
+                <Button type="button" variant="ghost" onClick={() => setShowStatutForm(false)} className="sm:order-last">Annuler</Button>
                 <Button type="submit" loading={statutSubmitting}>Ajouter</Button>
-                <Button type="button" variant="ghost" onClick={() => setShowStatutForm(false)}>Annuler</Button>
               </form>
             </Card>
           )}
@@ -642,7 +688,7 @@ export default function AdminPage() {
                 <Thead className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur">
                   <tr>
                     <Th>Libellé</Th>
-                    <Th align="center">Ordre</Th>
+                    <Th align="center" className="hidden sm:table-cell">Ordre</Th>
                     <Th align="center">Couleur</Th>
                     <Th align="center">Actif</Th>
                     <Th align="center">Actions</Th>
@@ -651,19 +697,19 @@ export default function AdminPage() {
                 <Tbody>
                   {statuts.map((s) => (
                     <Tr key={s.id}>
-                      <Td className="text-gray-900 font-medium">{s.libelle}</Td>
-                      <Td align="center" className="text-gray-600">{s.ordre}</Td>
+                      <Td className="whitespace-normal text-gray-900 font-medium">{s.libelle}</Td>
+                      <Td align="center" className="hidden text-gray-600 sm:table-cell">{s.ordre}</Td>
                       <Td align="center">
                         <span className="inline-flex items-center gap-2">
                           <span className="w-4 h-4 rounded border border-gray-200" style={{ backgroundColor: s.couleur }} />
-                          <span className="text-xs text-gray-500 font-mono">{s.couleur}</span>
+                          <span className="hidden text-xs text-gray-500 font-mono sm:inline">{s.couleur}</span>
                         </span>
                       </Td>
                       <Td align="center"><ActifBadge actif={s.actif} /></Td>
                       <Td align="center">
                         <button
                           onClick={() => handleDeleteStatut(s.id)}
-                          className="p-1.5 text-danger-600 hover:bg-danger-50 rounded-lg transition"
+                          className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg transition sm:p-1.5"
                           title="Supprimer"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -681,15 +727,15 @@ export default function AdminPage() {
       {activeTab === 'relations' && (
         <div className="space-y-4">
           <form onSubmit={handleCreateRelation} className="flex items-start gap-2 rounded-2xl border border-gray-200/80 bg-white p-3 shadow-sm">
-            <div className="w-32">
+            <div className="w-20 sm:w-32">
               <Input value={relationForm.code} onChange={(e) => setRelationForm({ ...relationForm, code: e.target.value })} placeholder="Code" required />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <Input value={relationForm.libelle} onChange={(e) => setRelationForm({ ...relationForm, libelle: e.target.value })} placeholder="Libellé" required />
             </div>
-            <Button type="submit" loading={relationSubmitting}>
+            <Button type="submit" loading={relationSubmitting} aria-label="Ajouter">
               <Plus className="w-4 h-4" />
-              Ajouter
+              <span className="hidden sm:inline">Ajouter</span>
             </Button>
           </form>
           <Card padding="none" className="overflow-hidden border-gray-200/80 shadow-sm">
@@ -711,12 +757,12 @@ export default function AdminPage() {
                   {relations.map((r) => (
                     <Tr key={r.id}>
                       <Td className="text-gray-900 font-mono font-medium">{r.code}</Td>
-                      <Td className="text-gray-700">{r.libelle}</Td>
+                      <Td className="whitespace-normal text-gray-700">{r.libelle}</Td>
                       <Td align="center"><ActifBadge actif={r.actif} /></Td>
                       <Td align="center">
                         <button
                           onClick={() => handleDeleteRelation(r.id)}
-                          className="p-1.5 text-danger-600 hover:bg-danger-50 rounded-lg transition"
+                          className="p-2 text-danger-600 hover:bg-danger-50 rounded-lg transition sm:p-1.5"
                           title="Supprimer"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -733,7 +779,7 @@ export default function AdminPage() {
 
       {activeTab === 'audit' && (
         <div className="space-y-4">
-          <div className="flex flex-col items-end gap-3 rounded-2xl border border-gray-200/80 bg-white p-3 shadow-sm sm:flex-row">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-gray-200/80 bg-white p-3 shadow-sm sm:flex sm:items-end">
             <Input
               type="date"
               label="Date debut"
@@ -748,6 +794,7 @@ export default function AdminPage() {
             />
             <Button
               variant="outline"
+              className="col-span-2"
               onClick={() => { setAuditDateDebut(''); setAuditDateFin(''); setAuditPage(1); }}
             >
               Réinitialiser
@@ -759,6 +806,34 @@ export default function AdminPage() {
             ) : auditLogs.length === 0 ? (
               <EmptyState icon={<FileText className="w-6 h-6" />} title="Aucune entrée" />
             ) : (
+              <>
+              <ul className="divide-y divide-gray-100 md:hidden">
+                {auditLogs.map((log) => {
+                  const hasDetails = Object.keys(log.details_json).length > 0;
+                  return (
+                    <li key={log.id} className="space-y-1.5 px-4 py-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-sm font-semibold text-gray-950">{log.utilisateur_nom || auditDetail(log, 'email')}</p>
+                        <span className="shrink-0 text-[11px] text-gray-400">{formatDateTime(log.date_action)}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="neutral" pill={false}>{AUDIT_ACTION_LABELS[log.action_type] || log.action_type}</Badge>
+                        <span className="font-mono text-[11px] text-gray-500">{auditDetail(log, 'ip')}</span>
+                      </div>
+                      <p className="truncate font-mono text-[11px] text-gray-500">
+                        {auditDetail(log, 'method')} {auditDetail(log, 'route')}
+                      </p>
+                      {hasDetails && (
+                        <details className="text-[11px] text-gray-600">
+                          <summary className="cursor-pointer select-none text-brand-600">Détails</summary>
+                          <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-gray-50 p-2 font-mono">{JSON.stringify(log.details_json, null, 2)}</pre>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden md:block">
               <Table>
                 <Thead className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur">
                   <tr>
@@ -791,10 +866,12 @@ export default function AdminPage() {
                   ))}
                 </Tbody>
               </Table>
+              </div>
+              </>
             )}
             {auditTotalPages > 1 && (
               <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200">
-                <p className="text-sm text-gray-500">Page {auditPage} sur {auditTotalPages}</p>
+                <p className="text-xs text-gray-500 sm:text-sm">Page {auditPage} sur {auditTotalPages}</p>
                 <div className="flex items-center gap-1">
                   <Button
                     variant="outline"
